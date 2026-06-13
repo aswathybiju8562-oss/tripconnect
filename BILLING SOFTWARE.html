@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trip Connect - Advanced Travel Bill Matrix</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .heading-font { font-family: 'Space Grotesk', sans-serif; }
+        
+        body.light-theme { background-color: #f8fafc; color: #0f172a; }
+        body.light-theme header { background-color: #ffffff; border-color: #e2e8f0; }
+        body.light-theme header span { color: #0f172a; }
+        body.light-theme .card-bg, body.light-theme #tab-content-billing, body.light-theme #tab-content-settings, body.light-theme #history-card {
+            background-color: #ffffff; border-color: #e2e8f0; color: #0f172a;
+        }
+        body.light-theme input, body.light-theme select, body.light-theme textarea {
+            background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+        }
+        body.light-theme label, body.light-theme p { color: #475569; }
+        body.light-theme h2, body.light-theme h3 { color: #0f172a; }
+        body.light-theme tr th { background-color: #f8fafc; color: #475569; border-color: #e2e8f0; }
+        body.light-theme tr td { color: #334155; border-color: #e2e8f0; }
+
+        .size-a4 { width: 100%; max-width: 794px !important; min-height: 1080px; }
+        .size-a5 { width: 100%; max-width: 580px !important; min-height: 794px; }
+        .print-hide-element { display: none !important; }
+
+        @media print {
+            body { background: white !important; color: black !important; }
+            .no-print { display: none !important; }
+            main { display: block !important; padding: 0 !important; margin: 0 !important; }
+            #invoice-print-area { 
+                position: absolute; left: 0; top: 0; box-shadow: none !important; border: none !important;
+                padding: 45px !important; background: white !important; margin: 0 !important; border-radius: 0 !important;
+            }
+            body.print-size-a4 #invoice-print-area { width: 210mm; height: 297mm; }
+            body.print-size-a5 #invoice-print-area { width: 148mm; height: 210mm; }
+            @page { margin: 0; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen transition-colors duration-300">
+
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex justify-between items-center sticky top-0 z-50 no-print">
+        <div class="flex items-center gap-3">
+            <div id="nav-logo-wrapper" class="flex items-center gap-3">
+                <div id="nav-default-emblem" class="h-10 w-10 bg-gradient-to-tr from-sky-500 to-indigo-600 rounded-xl flex flex-col items-center justify-center shadow-lg shadow-sky-500/10">
+                    <span class="text-white font-black text-xs heading-font tracking-tighter">TC</span>
+                </div>
+                <img id="nav-custom-emblem" src="" alt="Logo" class="hidden h-10 w-10 object-contain rounded-xl bg-slate-950 p-0.5 border border-slate-800">
+            </div>
+            <div>
+                <span class="text-xl font-bold tracking-tight text-white heading-font block" id="nav-brand-title">TRIP CONNECT</span>
+                <span class="text-[10px] text-sky-400 font-bold tracking-widest uppercase block -mt-1">Voucher Ledger Hub</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="text-xs font-semibold bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl text-slate-300 shadow-inner" id="live-clock">--:--</div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <div class="lg:col-span-6 space-y-5 no-print">
+            <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button id="tab-btn-billing" onclick="switchTab('billing')" class="flex-1 py-3 text-xs uppercase font-bold tracking-wider rounded-lg transition-all duration-300 bg-gradient-to-r from-slate-800 to-slate-900 text-sky-400 shadow-md border border-slate-700/40">
+                    🚘 Manifest Creator
+                </button>
+                <button id="tab-btn-settings" onclick="switchTab('settings')" class="flex-1 py-3 text-xs uppercase font-bold tracking-wider rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200">
+                    ⚙️ Layout Toggles
+                </button>
+            </div>
+            
+            <div id="tab-content-billing" class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl shadow-2xl space-y-5 backdrop-blur-sm">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-base font-bold text-white heading-font tracking-wide flex items-center gap-2">
+                        <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span> Journey Details
+                    </h2>
+                    <span id="edit-state-badge" class="hidden text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg font-bold uppercase tracking-wider animate-pulse">🛠️ Modifying Record Mode</span>
+                </div>
+
+                <form id="billing-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-900 p-3 rounded-xl border border-slate-800">
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-1">Bill / Voucher ID</label>
+                            <input type="text" id="inv-custom-id" readonly placeholder="TC-BILL-4" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-400 focus:outline-none focus:border-sky-400 font-semibold cursor-not-allowed">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-1">Date Logged</label>
+                            <input type="text" id="inv-date-display" readonly class="w-full bg-slate-900 border border-slate-800/40 rounded-xl px-3 py-2 text-xs text-slate-500 font-semibold outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-1">Customer Name</label>
+                            <input type="text" id="cust-name" required placeholder="Guest Name" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-1">Contact Number</label>
+                            <input type="tel" id="cust-phone" required placeholder="Contact Number" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-1">Customer Address / Remarks</label>
+                            <input type="text" id="cust-address" placeholder="Kochi, Kerala" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-900 p-3 rounded-xl border border-slate-800">
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-sky-400 mb-1">🛫 From (Pickup)</label>
+                            <input type="text" id="trip-from" required placeholder="e.g., Cochin International Airport (COK)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-indigo-400 mb-1">🛬 To (Drop-off)</label>
+                            <input type="text" id="trip-to" required placeholder="e.g., Hotel Ramada, Alleppey" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-900/40 p-3 rounded-xl border border-slate-800">
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-1">Start Date</label>
+                            <input type="date" id="trip-start" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-1">End Date</label>
+                            <input type="date" id="trip-end" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Trip Expenses Ledger</h3>
+                            <button type="button" onclick="addNewServiceLineItem()" class="bg-slate-900 hover:bg-slate-800 text-sky-400 border border-slate-800 text-[11px] px-2.5 py-1 rounded-lg font-bold transition-all">
+                                ➕ Add Item
+                            </button>
+                        </div>
+                        <div id="service-items-container" class="space-y-2"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-sky-400 mb-0.5">Total Amount (₹)</label>
+                            <input type="number" id="summary-grand" readonly class="w-full bg-slate-950 border border-sky-500/30 text-sky-400 font-extrabold rounded-xl p-2 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-emerald-400 mb-0.5">Advance Received (₹)</label>
+                            <input type="number" id="summary-advance" oninput="calculateFinancialSummary()" value="0" min="0" class="w-full bg-slate-900 border border-slate-800 text-emerald-400 font-bold rounded-xl p-2 focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold tracking-widest uppercase text-rose-400 mb-0.5">Balance Due (₹)</label>
+                            <input type="number" id="summary-balance" readonly class="w-full bg-slate-950 border border-slate-800 text-rose-400 font-bold rounded-xl p-2 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button type="button" onclick="resetManifestForm()" class="bg-slate-950 hover:bg-slate-900 text-slate-400 border border-slate-800 px-4 rounded-xl text-xs uppercase font-bold tracking-wider transition-all">
+                            🔄 Clear
+                        </button>
+                        <button type="button" onclick="previewTravelInvoice()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 font-semibold py-3 rounded-xl text-xs uppercase tracking-wider transition-all">
+                            👁️ Update Preview
+                        </button>
+                        <button type="submit" id="form-submit-btn" class="flex-1 bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider shadow-lg transition-all">
+                            🖨️ Save & Print Bill
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="tab-content-settings" class="hidden bg-slate-900/40 border border-slate-800 p-5 rounded-2xl shadow-2xl space-y-5 backdrop-blur-sm">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-base font-bold text-white heading-font tracking-wide">Office Settings Profile</h2>
+                    <div class="bg-slate-900 border border-slate-800 p-1 rounded-xl flex gap-1">
+                        <button onclick="toggleVisualTheme('dark')" id="theme-btn-dark" class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide bg-slate-800 text-sky-400 shadow">🌙 Dark</button>
+                        <button onclick="toggleVisualTheme('light')" id="theme-btn-light" class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide text-slate-400">☀️ Light</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide flex items-center gap-1.5 text-sky-400">🎛️ Section Visibility Controls</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <label class="flex items-center gap-2.5 py-1.5 text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="tgl-logo" checked onchange="toggleBillElementVisibility()" class="w-4 h-4 accent-sky-500">
+                            <span>Show Company Logo</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 py-1.5 text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="tgl-header-text" checked onchange="toggleBillElementVisibility()" class="w-4 h-4 accent-sky-500">
+                            <span>Show Office Header Address</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 py-1.5 text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="tgl-ref-bar" checked onchange="toggleBillElementVisibility()" class="w-4 h-4 accent-sky-500">
+                            <span>Show Ref Ribbon Bar</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 py-1.5 text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="tgl-route" checked onchange="toggleBillElementVisibility()" class="w-4 h-4 accent-sky-500">
+                            <span>Show Route Blocks</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 py-1.5 text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="tgl-passenger" checked onchange="toggleBillElementVisibility()" class="w-4 h-4 accent-sky-500">
+                            <span>Show Customer Profile Data</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 py-1.5 text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="tgl-dates" checked onchange="toggleBillElementVisibility()" class="w-4 h-4 accent-sky-500">
+                            <span>Show Operational Dates</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 py-1.5 text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="tgl-bank" checked onchange="toggleBillElementVisibility()" class="w-4 h-4 accent-sky-500">
+                            <span>Show Payment Remittance Notes</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide flex items-center gap-1.5">🖼️ Agency Brand Logo Config</h3>
+                    <div class="flex items-center gap-4 bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <div id="cfg-logo-preview-box" class="h-16 w-16 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden">
+                            <span id="cfg-logo-fallback" class="text-slate-600 font-bold text-xs">No Logo</span>
+                            <img id="cfg-logo-img" src="" alt="Preview" class="hidden h-full w-full object-contain">
+                        </div>
+                        <div class="flex-1 space-y-1.5">
+                            <label class="block bg-slate-800 hover:bg-slate-700 text-slate-200 text-center text-[11px] font-bold uppercase tracking-wider py-2 px-3 rounded-lg cursor-pointer transition-all">
+                                Choose Image File
+                                <input type="file" id="cfg-logo-input" accept="image/*" class="hidden" onchange="processLogoUpload(this)">
+                            </label>
+                            <button type="button" onclick="purgeSavedLogo()" class="w-full bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 text-[10px] font-bold uppercase tracking-wider py-1.5 rounded-lg border border-rose-900/40 transition-all">
+                                Remove Logo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wide">📄 Canvas Sheet Formatting Scale</label>
+                    <select id="cfg-bill-size" onchange="adjustBillCanvasDimensions(this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-semibold">
+                        <option value="a4" selected>Standard Print Sheet Layout (A4)</option>
+                        <option value="a5">Compact Taxi Memo Layout (A5)</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide">🏢 Office Identity Variables</h3>
+                    <div class="grid grid-cols-1 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Agency Brand Heading Name</label>
+                            <input type="text" id="cfg-name" value="Trip Connect" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Office Hotlines</label>
+                            <input type="text" id="cfg-phone" value="+91 94470 XXXXX" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Office Address Line</label>
+                            <input type="text" id="cfg-address" value="Vytilla Hub Premium Tower, Kochi, Kerala - 682019" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payment Instructions Notation</label>
+                            <input type="text" id="cfg-bank" value="GPay / UPI ID: tripconnect@upi" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="commitSettingsProfile()" type="button" class="w-full bg-gradient-to-r from-sky-600 to-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider shadow-md">
+                    💾 Save Configurations
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 flex flex-col items-center">
+            <div id="action-bar" class="hidden no-print w-full max-w-md lg:max-w-none mb-4 bg-slate-900 border border-slate-800 p-3.5 rounded-2xl shadow-xl flex justify-between items-center">
+                <span class="text-xs font-bold text-sky-400 flex items-center gap-1.5">
+                    <span class="h-2 w-2 rounded-full bg-sky-400 animate-pulse"></span> Layout Matrix Active
+                </span>
+                <button onclick="window.print()" class="bg-gradient-to-r from-sky-500 to-indigo-500 text-white px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider shadow-md">
+                    🖨️ Direct Print / Export
+                </button>
+            </div>
+
+            <div id="invoice-print-area" class="bg-white text-slate-900 p-6 md:p-8 shadow-2xl rounded-2xl border border-slate-200 relative overflow-hidden size-a4">
+                <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-sky-500 via-indigo-600 to-slate-900"></div>
+
+                <div id="section-top-header" class="flex flex-col md:flex-row justify-between items-start gap-4 pb-4 mb-4 border-b border-slate-100">
+                    <div class="flex items-start gap-3.5">
+                        <div id="section-logo-wrapper" class="pt-1">
+                            <div id="print-default-emblem" class="w-12 h-12 bg-slate-950 rounded-xl flex flex-col items-center justify-center relative">
+                                <span class="text-white font-black text-sm heading-font tracking-tighter">TC</span>
+                            </div>
+                            <img id="print-custom-emblem" src="" alt="Brand Logo" class="hidden max-h-16 max-w-[140px] object-contain rounded-lg">
+                        </div>
+
+                        <div id="section-header-text" class="space-y-0.5">
+                            <h1 class="text-2xl font-black text-slate-950 tracking-tight heading-font uppercase" id="lbl-comp-name">TRIP CONNECT</h1>
+                            <p class="text-[10px] tracking-widest uppercase font-extrabold text-sky-500" id="lbl-comp-sub">Commercial Transit Statement & Travel Bill</p>
+                            <p class="text-xs text-slate-500 font-medium max-w-[320px] leading-tight pt-1" id="lbl-comp-address">Vytilla Hub Premium Tower, Kochi, Kerala - 682019</p>
+                        </div>
+                    </div>
+                    <div id="section-header-side-badge" class="text-left md:text-right text-xs space-y-1 bg-slate-50 p-3 rounded-xl border border-slate-100 min-w-[180px]">
+                        <div><span class="text-slate-400 font-semibold uppercase text-[9px] block leading-none">Voucher Type</span><span class="font-bold text-slate-950 text-[11px] tracking-wider uppercase">Non-GST Commercial Bill</span></div>
+                        <div><span class="text-slate-400 font-semibold uppercase text-[9px] block leading-none">Office Helpline</span><span class="font-bold text-slate-900" id="lbl-comp-phone">+91 94470 XXXXX</span></div>
+                    </div>
+                </div>
+
+                <div id="section-ref-bar" class="grid grid-cols-2 gap-4 bg-slate-950 text-white p-3.5 rounded-xl mb-4 text-xs">
+                    <div>
+                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Voucher Reference Code</span>
+                        <span id="lbl-inv-id" class="font-bold tracking-wider text-sky-400 text-sm heading-font">#TC-XXXX</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Registration Date</span>
+                        <span id="lbl-inv-date" class="font-bold tracking-wide text-slate-100">--/--/----</span>
+                    </div>
+                </div>
+
+                <div id="section-route" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 border border-slate-200/60 p-3 rounded-xl mb-4 text-xs">
+                    <div class="flex items-start gap-1.5">
+                        <span class="text-sky-500 font-bold">🛫 FROM:</span>
+                        <span id="lbl-trip-from" class="font-bold text-slate-800">--</span>
+                    </div>
+                    <div class="flex items-start md:justify-end gap-1.5">
+                        <span class="text-indigo-600 font-bold">🛬 TO:</span>
+                        <span id="lbl-trip-to" class="font-bold text-slate-800">--</span>
+                    </div>
+                </div>
+
+                <div id="section-passenger-and-dates-row" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs mb-4">
+                    <div id="section-passenger" class="border border-slate-100 p-3 rounded-xl bg-white shadow-sm">
+                        <h3 class="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-1">👤 Passenger / Customer Profile</h3>
+                        <div class="font-bold text-slate-900 text-sm" id="lbl-cust-name">Passenger Record Profile</div>
+                        <div class="text-slate-500 font-medium mt-0.5" id="lbl-cust-phone">Contact: --</div>
+                        <div class="text-slate-400 text-[11px]" id="lbl-cust-address">Remarks Reference Mapping Info</div>
+                    </div>
+                    <div id="section-dates" class="border border-slate-100 p-3 rounded-xl bg-white shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-1">📅 Operation Duty Log Window</h3>
+                            <div class="grid grid-cols-2 gap-1 text-[11px] pt-0.5">
+                                <div><span class="text-slate-400 block text-[9px] uppercase font-bold">Duty Start</span><span id="lbl-trip-start" class="font-bold text-slate-800">--/--/----</span></div>
+                                <div><span class="text-slate-400 block text-[9px] uppercase font-bold">Duty End</span><span id="lbl-trip-end" class="font-bold text-slate-800">--/--/----</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-invoice-table" class="border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-5">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 font-bold uppercase tracking-wider text-slate-500 text-[9px]">
+                                <th class="p-3">Sl.</th>
+                                <th class="p-3">Itemized Ride Allocation logs</th>
+                                <th class="p-3 text-center">Units</th>
+                                <th class="p-3 text-right">Rate (₹)</th>
+                                <th class="p-3 text-right">Gross (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lbl-invoice-rows-pool" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                            <tr><td colspan="5" class="p-6 text-center text-slate-400 italic">No trip entries built into sheet layout yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs pt-2">
+                    <div id="section-bank" class="md:col-span-6 space-y-1 text-[11px] text-slate-500 self-end">
+                        <div class="border border-slate-100 p-2.5 rounded-xl bg-slate-50/50">
+                            <span class="text-[9px] font-bold text-slate-400 tracking-wider uppercase block mb-0.5">Remittance Direction Gateway</span>
+                            <p id="lbl-comp-bank" class="font-medium text-slate-700 leading-tight">GPay / UPI ID: tripconnect@upi</p>
+                        </div>
+                    </div>
+                    
+                    <div class="md:col-span-6 space-y-1.5 border border-slate-100 bg-slate-50/40 p-3 rounded-xl">
+                        <div class="flex justify-between items-center text-sm font-bold">
+                            <span class="text-slate-900 heading-font uppercase text-[10px] tracking-wider">Gross Aggregate Total:</span>
+                            <span class="text-slate-950 font-extrabold text-base heading-font" id="lbl-grand">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between items-center text-emerald-600 font-semibold text-[11px]">
+                            <span>Token Deposit Paid:</span>
+                            <span class="font-bold heading-font" id="lbl-advance">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm font-black border-t border-dashed border-rose-200 pt-2 bg-rose-500/5 px-2 py-1 rounded-lg">
+                            <span class="text-rose-700 uppercase text-[10px] tracking-wider">Net Outstanding Due:</span>
+                            <span class="text-rose-600 text-base font-black heading-font" id="lbl-balance">₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-10 pt-4 border-t border-slate-100 space-y-0.5">
+                    <p class="text-xs font-bold text-slate-800 heading-font uppercase tracking-wider">Safe Journeys with Trip Connect</p>
+                    <p class="text-[10px] text-slate-400">Commercial Trip Summary Voucher Sheet. No Tax Collected.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <section class="max-w-7xl mx-auto px-4 lg:px-6 pb-16 no-print">
+        <div id="history-card" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-2xl backdrop-blur-sm space-y-4">
+            
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                <div>
+                    <h2 class="text-base font-bold text-white heading-font flex items-center gap-2">📂 Historical Archive Database</h2>
+                    <p class="text-[11px] text-slate-500">Query references, adjust line parameters, or eliminate logs from database memory store.</p>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="search-ledger-input" oninput="renderHistoryLogTable()" placeholder="🔍 Search ID, customer, route..." class="w-full bg-slate-950 text-xs border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                    </div>
+                    
+                    <button onclick="downloadAllCustomerDetailsCSV()" type="button" class="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-slate-950 font-extrabold text-xs uppercase tracking-wider px-4 py-2 rounded-xl shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        📥 Export Data Matrix
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/40">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-950 text-slate-400 uppercase tracking-wider font-bold text-[9px] border-b border-slate-800">
+                            <th class="p-3">Voucher ID</th>
+                            <th class="p-3">Passenger Mapping Details</th>
+                            <th class="p-3">From -> To Log Route</th>
+                            <th class="p-3 text-right">Aggregate Amount</th>
+                            <th class="p-3 text-right">Token Paid</th>
+                            <th class="p-3 text-right">Outstanding Balance</th>
+                            <th class="p-3 text-center">Interactive Console Operators</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body" class="divide-y divide-slate-800/40 text-slate-300">
+                        </tbody>
+                </table>
+            </div>
+            
+            <div class="flex justify-between items-center text-[11px] text-slate-500 font-semibold px-1">
+                <span id="record-count">0 Manifests Formatted</span>
+                <span>Session Data Preservation Framework Active</span>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        let manifestStore = JSON.parse(localStorage.getItem('tc_v2_manifests')) || [];
+        let systemThemeState = localStorage.getItem('tc_v2_theme') || 'dark';
+        let printSizeState = localStorage.getItem('tc_v2_size') || 'a4';
+        let savedLogoBase64 = localStorage.getItem('tc_v2_img_data') || '';
+        let editingTargetRecordIndex = null; // Pointer index mapping state
+        
+        let visibilitySettings = JSON.parse(localStorage.getItem('tc_v2_visibility')) || {
+            logo: true, headerText: true, refBar: true, route: true, passenger: true, dates: true, bank: true
+        };
+
+        function updateSystemClockTick() {
+            document.getElementById('live-clock').innerText = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('inv-date-display').value = new Date().toLocaleDateString('en-IN');
+        }
+        setInterval(updateSystemClockTick, 1000);
+
+        /* AUTOMATED SEQUENTIAL INVOICE ID ENGINE */
+        function autoGenerateNextInvoiceId() {
+            if (editingTargetRecordIndex !== null) return; // Skip calculation if modifying an old entry
+
+            let startingBaseNum = 4; // Absolute lower bounds floor set by user configuration
+            let highestNum = startingBaseNum - 1;
+
+            manifestStore.forEach(bill => {
+                if (bill.id && bill.id.startsWith("TC-BILL-")) {
+                    let extractedNum = parseInt(bill.id.replace("TC-BILL-", ""), 10);
+                    if (!isNaN(extractedNum) && extractedNum > highestNum) {
+                        highestNum = extractedNum;
+                    }
+                }
+            });
+
+            let targetNextId = "TC-BILL-" + (highestNum + 1);
+            
+            const field = document.getElementById('inv-custom-id');
+            field.value = targetNextId;
+            field.placeholder = targetNextId;
+            field.readOnly = true;
+            field.className = "w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-400 focus:outline-none focus:border-sky-400 font-semibold cursor-not-allowed";
+        }
+
+        /* 🆕 NEW DOWNLOAD ALL CUSTOMER DETAILS GENERATOR ENGINEER */
+        function downloadAllCustomerDetailsCSV() {
+            if (manifestStore.length === 0) {
+                alert("❌ Export Operations Cancelled:\nYour historical record database archive is empty. Create and save a manifest bill first.");
+                return;
+            }
+
+            // CSV Columns Header Definition
+            let csvLines = [
+                ["Invoice ID", "Date Created", "Customer Name", "Phone Number", "Customer Address/Remarks", "Pickup Location (From)", "Drop-off Location (To)", "Start Date", "End Date", "Total Bill (INR)", "Advance Paid (INR)", "Balance Outstanding (INR)"].map(str => `"${str.replace(/"/g, '""')}"`).join(",")
+            ];
+
+            // Loop and compile database entities
+            manifestStore.forEach(item => {
+                let row = [
+                    item.id || '',
+                    item.date || '',
+                    item.name || '',
+                    item.phone || '',
+                    item.address || '',
+                    item.from || '',
+                    item.to || '',
+                    item.start || '',
+                    item.end || '',
+                    parseFloat(item.grand || 0).toFixed(2),
+                    parseFloat(item.advance || 0).toFixed(2),
+                    parseFloat(item.balance || 0).toFixed(2)
+                ];
+
+                // Sanitize individual strings to preserve structural formatting alignment inside spreadsheets
+                let sanitizedLine = row.map(val => {
+                    let text = String(val);
+                    return `"${text.replace(/"/g, '""')}"`;
+                }).join(",");
+
+                csvLines.push(sanitizedLine);
+            });
+
+            // Convert string block stack arrays into parseable downloadable BLOB contexts
+            let csvDataContent = csvLines.join("\n");
+            let blobData = new Blob([csvDataContent], { type: "text/csv;charset=utf-8;" });
+            
+            let downloadAnchor = document.createElement("a");
+            let fileURL = URL.createObjectURL(blobData);
+            
+            // Format dynamic filename referencing your active agency name variable profile
+            let activeAgencyName = (document.getElementById('cfg-name').value || "Trip_Connect").trim().replace(/[^a-zA-Z0-9]/g, "_");
+            let currentTimestampStr = new Date().toISOString().split('T')[0];
+
+            downloadAnchor.href = fileURL;
+            downloadAnchor.setAttribute("download", `${activeAgencyName}_Customer_Master_Ledger_${currentTimestampStr}.csv`);
+            document.body.appendChild(downloadAnchor);
+            
+            downloadAnchor.click();
+            document.body.removeChild(downloadAnchor);
+        }
+
+        function switchTab(target) {
+            const billBtn = document.getElementById('tab-btn-billing');
+            const setBtn = document.getElementById('tab-btn-settings');
+            const billContent = document.getElementById('tab-content-billing');
+            const setContent = document.getElementById('tab-content-settings');
+
+            if (target === 'billing') {
+                billBtn.className = "flex-1 py-3 text-xs uppercase font-bold tracking-wider rounded-lg transition-all duration-300 bg-gradient-to-r from-slate-800 to-slate-900 text-sky-400 shadow-md border border-slate-700/40";
+                setBtn.className = "flex-1 py-3 text-xs uppercase font-bold tracking-wider rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200";
+                billContent.classList.remove('hidden'); setContent.classList.add('hidden');
+            } else {
+                setBtn.className = "flex-1 py-3 text-xs uppercase font-bold tracking-wider rounded-lg transition-all duration-300 bg-gradient-to-r from-slate-800 to-slate-900 text-sky-400 shadow-md border border-slate-700/40";
+                billBtn.className = "flex-1 py-3 text-xs uppercase font-bold tracking-wider rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200";
+                setContent.classList.remove('hidden'); billContent.classList.add('hidden');
+            }
+        }
+
+        function toggleBillElementVisibility() {
+            visibilitySettings.logo = document.getElementById('tgl-logo').checked;
+            visibilitySettings.headerText = document.getElementById('tgl-header-text').checked;
+            visibilitySettings.refBar = document.getElementById('tgl-ref-bar').checked;
+            visibilitySettings.route = document.getElementById('tgl-route').checked;
+            visibilitySettings.passenger = document.getElementById('tgl-passenger').checked;
+            visibilitySettings.dates = document.getElementById('tgl-dates').checked;
+            visibilitySettings.bank = document.getElementById('tgl-bank').checked;
+
+            document.getElementById('section-logo-wrapper').className = visibilitySettings.logo ? "pt-1" : "print-hide-element";
+            document.getElementById('section-header-text').className = visibilitySettings.headerText ? "space-y-0.5" : "print-hide-element";
+            document.getElementById('section-header-side-badge').className = visibilitySettings.headerText ? "text-left md:text-right text-xs space-y-1 bg-slate-50 p-3 rounded-xl border border-slate-100 min-w-[180px]" : "print-hide-element";
+            
+            if(!visibilitySettings.logo && !visibilitySettings.headerText) {
+                document.getElementById('section-top-header').classList.add('print-hide-element');
+            } else {
+                document.getElementById('section-top-header').classList.remove('print-hide-element');
+            }
+
+            document.getElementById('section-ref-bar').className = visibilitySettings.refBar ? "grid grid-cols-2 gap-4 bg-slate-950 text-white p-3.5 rounded-xl mb-4 text-xs" : "print-hide-element";
+            document.getElementById('section-route').className = visibilitySettings.route ? "grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 border border-slate-200/60 p-3 rounded-xl mb-4 text-xs" : "print-hide-element";
+            document.getElementById('section-passenger').className = visibilitySettings.passenger ? "border border-slate-100 p-3 rounded-xl bg-white shadow-sm" : "print-hide-element";
+            document.getElementById('section-dates').className = visibilitySettings.dates ? "border border-slate-100 p-3 rounded-xl bg-white shadow-sm flex flex-col justify-between" : "print-hide-element";
+            
+            if(!visibilitySettings.passenger && !visibilitySettings.dates) {
+                document.getElementById('section-passenger-and-dates-row').className = "print-hide-element";
+            } else {
+                document.getElementById('section-passenger-and-dates-row').className = "grid grid-cols-1 md:grid-cols-2 gap-4 text-xs mb-4";
+            }
+            document.getElementById('section-bank').className = visibilitySettings.bank ? "md:col-span-6 space-y-1 text-[11px] text-slate-500 self-end" : "print-hide-element";
+        }
+
+        function processLogoUpload(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) { savedLogoBase64 = e.target.result; applyLogoState(savedLogoBase64); };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function applyLogoState(base64Data) {
+            const cfgFallback = document.getElementById('cfg-logo-fallback');
+            const cfgImg = document.getElementById('cfg-logo-img');
+            const navDefault = document.getElementById('nav-default-emblem');
+            const navCustom = document.getElementById('nav-custom-emblem');
+            const printDefault = document.getElementById('print-default-emblem');
+            const printCustom = document.getElementById('print-custom-emblem');
+
+            if(base64Data) {
+                cfgFallback.classList.add('hidden'); cfgImg.src = base64Data; cfgImg.classList.remove('hidden');
+                navDefault.classList.add('hidden'); navCustom.src = base64Data; navCustom.classList.remove('hidden');
+                printDefault.classList.add('hidden'); printCustom.src = base64Data; printCustom.classList.remove('hidden');
+            } else {
+                cfgFallback.classList.remove('hidden'); cfgImg.classList.add('hidden'); cfgImg.src = "";
+                navDefault.classList.remove('hidden'); navCustom.classList.add('hidden'); navCustom.src = "";
+                printDefault.classList.remove('hidden'); printCustom.classList.add('hidden'); printCustom.src = "";
+            }
+        }
+
+        function purgeSavedLogo() {
+            savedLogoBase64 = ''; localStorage.removeItem('tc_v2_img_data');
+            document.getElementById('cfg-logo-input').value = ''; applyLogoState('');
+        }
+
+        function addNewServiceLineItem(description = '', units = 1, rate = 0) {
+            const container = document.getElementById('service-items-container');
+            const rowId = 'srv-row-' + Date.now() + Math.floor(Math.random()*100);
+            
+            const div = document.createElement('div');
+            div.id = rowId;
+            div.className = "grid grid-cols-1 md:grid-cols-12 gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 items-center dynamic-service-row";
+            
+            div.innerHTML = `
+                <div class="col-span-6">
+                    <input type="text" value="${description}" required placeholder="e.g., Fleet Allocation Rental Plan" class="item-desc w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="col-span-2">
+                    <input type="number" value="${units}" required min="1" oninput="calculateFinancialSummary()" class="item-units w-full text-center bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="col-span-3">
+                    <input type="number" value="${rate}" required min="0" oninput="calculateFinancialSummary()" class="item-rate w-full text-right bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="col-span-1 text-center">
+                    <button type="button" onclick="removeServiceLineItem('${rowId}')" class="text-rose-400 hover:text-rose-600 text-xs">❌</button>
+                </div>
+            `;
+            container.appendChild(div);
+            calculateFinancialSummary();
+        }
+
+        function removeServiceLineItem(id) {
+            const row = document.getElementById(id); if (row) row.remove();
+            calculateFinancialSummary();
+        }
+
+        function calculateFinancialSummary() {
+            const rows = document.querySelectorAll('.dynamic-service-row');
+            let grandTotal = 0;
+            rows.forEach(row => {
+                grandTotal += ((parseFloat(row.querySelector('.item-units').value) || 0) * (parseFloat(row.querySelector('.item-rate').value) || 0));
+            });
+
+            const advance = parseFloat(document.getElementById('summary-advance').value) || 0;
+            const balanceDue = Math.max(0, grandTotal - advance);
+
+            document.getElementById('summary-grand').value = grandTotal.toFixed(2);
+            document.getElementById('summary-balance').value = balanceDue.toFixed(2);
+            return { grandTotal, advance, balanceDue };
+        }
+
+        function previewTravelInvoice() {
+            const financialData = calculateFinancialSummary();
+            const customIdVal = document.getElementById('inv-custom-id').value.trim();
+            
+            document.getElementById('lbl-inv-id').innerText = customIdVal ? customIdVal : "#TC-MANUAL";
+            document.getElementById('lbl-inv-date').innerText = new Date().toLocaleDateString('en-IN');
+            document.getElementById('lbl-cust-name').innerText = document.getElementById('cust-name').value || "Passenger Profile";
+            document.getElementById('lbl-cust-phone').innerText = "Contact: " + (document.getElementById('cust-phone').value || "--");
+            document.getElementById('lbl-cust-address').innerText = document.getElementById('cust-address').value || "No remarks mapped";
+            document.getElementById('lbl-trip-from').innerText = document.getElementById('trip-from').value || "Not Mapped";
+            document.getElementById('lbl-trip-to').innerText = document.getElementById('trip-to').value || "Not Mapped";
+            
+            const startD = document.getElementById('trip-start').value;
+            const endD = document.getElementById('trip-end').value;
+            document.getElementById('lbl-trip-start').innerText = startD ? new Date(startD).toLocaleDateString('en-IN') : "--/--/----";
+            document.getElementById('lbl-trip-end').innerText = endD ? new Date(endD).toLocaleDateString('en-IN') : "--/--/----";
+
+            const rows = document.querySelectorAll('.dynamic-service-row');
+            const tbody = document.getElementById('lbl-invoice-rows-pool');
+            
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 italic">No entry items added.</td></tr>`;
+            } else {
+                let htmlPool = "";
+                rows.forEach((row, index) => {
+                    const d = row.querySelector('.item-desc').value || "Transit Run Expense Line";
+                    const u = parseFloat(row.querySelector('.item-units').value) || 0;
+                    const r = parseFloat(row.querySelector('.item-rate').value) || 0;
+                    htmlPool += `
+                        <tr class="hover:bg-slate-50/60 transition-colors">
+                            <td class="p-3 text-slate-400 font-bold">${index + 1}</td>
+                            <td class="p-3 text-slate-900 font-semibold tracking-wide">${d}</td>
+                            <td class="p-3 text-center text-slate-800">${u}</td>
+                            <td class="p-3 text-right text-slate-600">₹${r.toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                            <td class="p-3 text-right text-slate-900 font-bold">₹${(u*r).toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                </tr>
+                    `;
+                });
+                tbody.innerHTML = htmlPool;
+            }
+
+            document.getElementById('lbl-grand').innerText = "₹" + financialData.grandTotal.toLocaleString('en-IN', {minimumFractionDigits:2});
+            document.getElementById('lbl-advance').innerText = "₹" + financialData.advance.toLocaleString('en-IN', {minimumFractionDigits:2});
+            document.getElementById('lbl-balance').innerText = "₹" + financialData.balanceDue.toLocaleString('en-IN', {minimumFractionDigits:2});
+
+            document.getElementById('action-bar').classList.remove('hidden');
+            toggleBillElementVisibility();
+            return financialData;
+        }
+
+        /* CLEAR & RESET FORM CONTROLLER */
+        function resetManifestForm() {
+            document.getElementById('billing-form').reset();
+            document.getElementById('service-items-container').innerHTML = "";
+            editingTargetRecordIndex = null;
+            
+            document.getElementById('edit-state-badge').classList.add('hidden');
+            document.getElementById('form-submit-btn').innerText = "🖨️ Save & Print Bill";
+            document.getElementById('form-submit-btn').className = "flex-1 bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider shadow-lg transition-all";
+            
+            addNewServiceLineItem();
+            calculateFinancialSummary();
+            updateSystemClockTick();
+            autoGenerateNextInvoiceId(); // Re-calculate next voucher code dynamically
+        }
+
+        /* CONSOLE EDIT EXTRACTION ACTION */
+        function extractManifestRecordToEditMode(index) {
+            const data = manifestStore[index];
+            editingTargetRecordIndex = index; // Point reference matrix to existing row context
+
+            // Map standard layout values
+            const field = document.getElementById('inv-custom-id');
+            field.value = data.id;
+            field.readOnly = false; // Allow modification on updates if desired
+            field.className = "w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400 font-semibold";
+
+            document.getElementById('cust-name').value = data.name;
+            document.getElementById('cust-phone').value = data.phone;
+            document.getElementById('cust-address').value = data.address || '';
+            document.getElementById('trip-from').value = data.from || '';
+            document.getElementById('trip-to').value = data.to || '';
+            document.getElementById('trip-start').value = data.start || '';
+            document.getElementById('trip-end').value = data.end || '';
+            document.getElementById('summary-advance').value = data.advance;
+
+            // Rebuild unit listings
+            const container = document.getElementById('service-items-container');
+            container.innerHTML = "";
+            if (data.items && data.items.length > 0) {
+                data.items.forEach(it => { addNewServiceLineItem(it.desc, it.units, it.rate); });
+            } else {
+                addNewServiceLineItem();
+            }
+
+            // UI Alterations
+            document.getElementById('edit-state-badge').classList.remove('hidden');
+            document.getElementById('form-submit-btn').innerText = "💾 Save Revisions & Print";
+            document.getElementById('form-submit-btn').className = "flex-1 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider shadow-lg transition-all";
+            
+            previewTravelInvoice();
+            switchTab('billing');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* DELETION CONTROL CONTROLLER */
+        function deleteManifestRecordFromLedger(index) {
+            const targetedItem = manifestStore[index];
+            if(confirm(`⚠️ Security Verification Request:\nAre you sure you want to permanently erase Voucher reference listing [${targetedItem.id}] for client "${targetedItem.name}"? This action cannot be reversed.`)) {
+                
+                if(editingTargetRecordIndex === index) {
+                    resetManifestForm();
+                } else if(editingTargetRecordIndex > index) {
+                    editingTargetRecordIndex--;
+                }
+
+                manifestStore.splice(index, 1);
+                localStorage.setItem('tc_v2_manifests', JSON.stringify(manifestStore));
+                renderHistoryLogTable();
+                autoGenerateNextInvoiceId(); // Re-index live parameters on structural changes
+            }
+        }
+
+        /* HISTORY RENDERING SYSTEM EQUIPPED WITH LIVE SEARCH ENGINE */
+        function renderHistoryLogTable() {
+            const tbody = document.getElementById('history-table-body');
+            const searchToken = document.getElementById('search-ledger-input').value.toLowerCase().trim();
+            
+            const targetedViewSet = manifestStore.filter(item => {
+                return item.id.toLowerCase().includes(searchToken) || 
+                       item.name.toLowerCase().includes(searchToken) || 
+                       (item.phone && item.phone.includes(searchToken)) ||
+                       (item.from && item.from.toLowerCase().includes(searchToken)) ||
+                       (item.to && item.to.toLowerCase().includes(searchToken));
+            });
+
+            document.getElementById('record-count').innerText = `${targetedViewSet.length} of ${manifestStore.length} Vouchers Listed`;
+
+            if(targetedViewSet.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500 italic">No corresponding records match your search criteria.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = targetedViewSet.map((data) => {
+                const absoluteIndex = manifestStore.findIndex(origin => origin.id === data.id);
+                
+                return `
+                    <tr class="hover:bg-slate-900 border-b border-slate-800/60 font-medium transition-colors">
+                        <td class="p-3 font-bold text-white heading-font">${data.id}</td>
+                        <td class="p-3">
+                            <div class="text-slate-100 font-bold">${data.name}</div>
+                            <div class="text-slate-500 text-[11px]">${data.phone}</div>
+                        </td>
+                        <td class="p-3">
+                            <div class="text-sky-400 font-semibold text-[11px] truncate max-w-[140px]">🛫 ${data.from || '--'}</div>
+                            <div class="text-indigo-400 font-semibold text-[11px] truncate max-w-[140px]">🛬 ${data.to || '--'}</div>
+                        </td>
+                        <td class="p-3 text-right font-bold text-white">₹${parseFloat(data.grand).toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                        <td class="p-3 text-right text-emerald-400">₹${parseFloat(data.advance).toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                        <td class="p-3 text-right text-rose-400 font-black bg-rose-500/5">₹${parseFloat(data.balance).toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                        <td class="p-3 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button onclick="reloadSavedManifestToPrintView(${absoluteIndex})" type="button" class="bg-slate-950 hover:bg-sky-500/20 text-sky-400 font-bold px-2.5 py-1 rounded-lg text-[10px] border border-slate-800 transition-all">Review</button>
+                                <button onclick="extractManifestRecordToEditMode(${absoluteIndex})" type="button" class="bg-slate-950 hover:bg-amber-500/20 text-amber-400 font-bold px-2.5 py-1 rounded-lg text-[10px] border border-slate-800 transition-all">Edit</button>
+                                <button onclick="deleteManifestRecordFromLedger(${absoluteIndex})" type="button" class="bg-slate-950 hover:bg-rose-500/20 text-rose-400 font-bold px-2 py-1 rounded-lg text-[10px] border border-slate-800 transition-all">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function reloadSavedManifestToPrintView(index) {
+            const data = manifestStore[index];
+            document.getElementById('lbl-inv-id').innerText = data.id;
+            document.getElementById('lbl-inv-date').innerText = data.date;
+            document.getElementById('lbl-cust-name').innerText = data.name;
+            document.getElementById('lbl-cust-phone').innerText = "Contact: " + data.phone;
+            document.getElementById('lbl-cust-address').innerText = data.address || "--";
+            document.getElementById('lbl-trip-from').innerText = data.from || "--";
+            document.getElementById('lbl-trip-to').innerText = data.to || "--";
+            
+            document.getElementById('lbl-trip-start').innerText = data.start ? new Date(data.start).toLocaleDateString('en-IN') : "--/--/----";
+            document.getElementById('lbl-trip-end').innerText = data.end ? new Date(data.end).toLocaleDateString('en-IN') : "--/--/----";
+
+            const tbody = document.getElementById('lbl-invoice-rows-pool');
+            tbody.innerHTML = data.items.map((it, idx) => `
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="p-3 text-slate-400 font-bold">${idx + 1}</td>
+                    <td class="p-3 text-slate-900 font-semibold tracking-wide">${it.desc}</td>
+                    <td class="p-3 text-center text-slate-800">${it.units}</td>
+                    <td class="p-3 text-right text-slate-600">₹${it.rate.toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                    <td class="p-3 text-right text-slate-900 font-bold">₹${(it.units * it.rate).toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('lbl-grand').innerText = "₹" + parseFloat(data.grand).toLocaleString('en-IN', {minimumFractionDigits:2});
+            document.getElementById('lbl-advance').innerText = "₹" + parseFloat(data.advance).toLocaleString('en-IN', {minimumFractionDigits:2});
+            document.getElementById('lbl-balance').innerText = "₹" + parseFloat(data.balance).toLocaleString('en-IN', {minimumFractionDigits:2});
+
+            document.getElementById('action-bar').classList.remove('hidden');
+            toggleBillElementVisibility();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function adjustBillCanvasDimensions(size) {
+            printSizeState = size; const canvas = document.getElementById('invoice-print-area');
+            if(size === 'a5') {
+                canvas.classList.remove('size-a4'); canvas.classList.add('size-a5');
+                document.body.classList.remove('print-size-a4'); document.body.classList.add('print-size-a5');
+            } else {
+                canvas.classList.remove('size-a5'); canvas.classList.add('size-a4');
+                document.body.classList.remove('print-size-a5'); document.body.classList.add('print-size-a4');
+            }
+        }
+
+        function toggleVisualTheme(theme) {
+            systemThemeState = theme; const dBtn = document.getElementById('theme-btn-dark'); const lBtn = document.getElementById('theme-btn-light');
+            if (theme === 'light') {
+                document.body.classList.add('light-theme');
+                lBtn.className = "px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide bg-sky-500 text-slate-950 shadow";
+                dBtn.className = "px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide text-slate-400";
+            } else {
+                document.body.classList.remove('light-theme');
+                dBtn.className = "px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide bg-slate-800 text-sky-400 shadow";
+                lBtn.className = "px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide text-slate-400";
+            }
+        }
+
+        function syncAgencyProfileViews() {
+            document.getElementById('lbl-comp-name').innerText = document.getElementById('cfg-name').value.toUpperCase();
+            document.getElementById('lbl-comp-address').innerText = document.getElementById('cfg-address').value;
+            document.getElementById('lbl-comp-phone').innerText = document.getElementById('cfg-phone').value;
+            document.getElementById('lbl-comp-bank').innerText = document.getElementById('cfg-bank').value;
+            document.getElementById('nav-brand-title').innerText = document.getElementById('cfg-name').value.toUpperCase();
+        }
+
+        function commitSettingsProfile() {
+            localStorage.setItem('tc_v2_cfg_name', document.getElementById('cfg-name').value);
+            localStorage.setItem('tc_v2_cfg_address', document.getElementById('cfg-address').value);
+            localStorage.setItem('tc_v2_cfg_phone', document.getElementById('cfg-phone').value);
+            localStorage.setItem('tc_v2_cfg_bank', document.getElementById('cfg-bank').value);
+            localStorage.setItem('tc_v2_theme', systemThemeState);
+            localStorage.setItem('tc_v2_size', printSizeState);
+            localStorage.setItem('tc_v2_visibility', JSON.stringify(visibilitySettings));
+            if(savedLogoBase64) localStorage.setItem('tc_v2_img_data', savedLogoBase64);
+            alert('✨ System configuration and structural visibility flags successfully committed.');
+        }
+
+        function loadAgencyCacheProfileData() {
+            if(localStorage.getItem('tc_v2_cfg_name')) {
+                document.getElementById('cfg-name').value = localStorage.getItem('tc_v2_cfg_name');
+                document.getElementById('cfg-address').value = localStorage.getItem('tc_v2_cfg_address');
+                document.getElementById('cfg-phone').value = localStorage.getItem('tc_v2_cfg_phone');
+                document.getElementById('cfg-bank').value = localStorage.getItem('tc_v2_cfg_bank');
+            }
+
+            document.getElementById('tgl-logo').checked = visibilitySettings.logo;
+            document.getElementById('tgl-header-text').checked = visibilitySettings.headerText;
+            document.getElementById('tgl-ref-bar').checked = visibilitySettings.refBar;
+            document.getElementById('tgl-route').checked = visibilitySettings.route;
+            document.getElementById('tgl-passenger').checked = visibilitySettings.passenger;
+            document.getElementById('tgl-dates').checked = visibilitySettings.dates;
+            document.getElementById('tgl-bank').checked = visibilitySettings.bank;
+
+            applyLogoState(savedLogoBase64); toggleVisualTheme(systemThemeState); adjustBillCanvasDimensions(printSizeState);
+            document.getElementById('cfg-bill-size').value = printSizeState;
+            syncAgencyProfileViews(); toggleBillElementVisibility();
+        }
+
+        [document.getElementById('cfg-name'), document.getElementById('cfg-address'), document.getElementById('cfg-phone'), document.getElementById('cfg-bank')].forEach(inp => {
+            inp.addEventListener('input', syncAgencyProfileViews);
+        });
+
+        // SUBMISSION ROUTINE HANDLER supporting unified edit/creation pipelines
+        document.getElementById('billing-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const metaMetrics = previewTravelInvoice();
+            const chosenId = document.getElementById('inv-custom-id').value.trim();
+
+            let linesExportPool = [];
+            document.querySelectorAll('.dynamic-service-row').forEach(row => {
+                linesExportPool.push({
+                    desc: row.querySelector('.item-desc').value,
+                    units: parseFloat(row.querySelector('.item-units').value) || 0,
+                    rate: parseFloat(row.querySelector('.item-rate').value) || 0
+                });
+            });
+
+            const recordLog = {
+                id: chosenId, 
+                date: editingTargetRecordIndex !== null ? manifestStore[editingTargetRecordIndex].date : new Date().toLocaleDateString('en-IN'),
+                name: document.getElementById('cust-name').value,
+                phone: document.getElementById('cust-phone').value,
+                address: document.getElementById('cust-address').value,
+                from: document.getElementById('trip-from').value,
+                to: document.getElementById('trip-to').value,
+                start: document.getElementById('trip-start').value,
+                end: document.getElementById('trip-end').value,
+                grand: metaMetrics.grandTotal, advance: metaMetrics.advance, balance: metaMetrics.balanceDue,
+                items: linesExportPool
+            };
+
+            if (editingTargetRecordIndex !== null) {
+                manifestStore[editingTargetRecordIndex] = recordLog;
+                editingTargetRecordIndex = null;
+                alert('✨ Record revisions applied successfully to ledger database matrix.');
+            } else {
+                manifestStore.unshift(recordLog);
+            }
+
+            localStorage.setItem('tc_v2_manifests', JSON.stringify(manifestStore));
+            
+            renderHistoryLogTable();
+            resetManifestForm();
+            
+            // Render view parameters before printing overlay
+            document.getElementById('lbl-inv-id').innerText = recordLog.id;
+            document.getElementById('lbl-inv-date').innerText = recordLog.date;
+            document.getElementById('lbl-cust-name').innerText = recordLog.name;
+            document.getElementById('lbl-cust-phone').innerText = "Contact: " + recordLog.phone;
+            document.getElementById('lbl-cust-address').innerText = recordLog.address || "--";
+            document.getElementById('lbl-trip-from').innerText = recordLog.from || "--";
+            document.getElementById('lbl-trip-to').innerText = recordLog.to || "--";
+            document.getElementById('lbl-trip-start').innerText = recordLog.start ? new Date(recordLog.start).toLocaleDateString('en-IN') : "--/--/----";
+            document.getElementById('lbl-trip-end').innerText = recordLog.end ? new Date(recordLog.end).toLocaleDateString('en-IN') : "--/--/----";
+            
+            document.getElementById('lbl-grand').innerText = "₹" + recordLog.grand.toLocaleString('en-IN', {minimumFractionDigits:2});
+            document.getElementById('lbl-advance').innerText = "₹" + recordLog.advance.toLocaleString('en-IN', {minimumFractionDigits:2});
+            document.getElementById('lbl-balance').innerText = "₹" + recordLog.balance.toLocaleString('en-IN', {minimumFractionDigits:2});
+            
+            document.getElementById('lbl-invoice-rows-pool').innerHTML = recordLog.items.map((it, idx) => `
+                <tr>
+                    <td class="p-3 text-slate-400 font-bold">${idx + 1}</td>
+                    <td class="p-3 text-slate-900 font-semibold tracking-wide">${it.desc}</td>
+                    <td class="p-3 text-center text-slate-800">${it.units}</td>
+                    <td class="p-3 text-right text-slate-600">₹${it.rate.toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                    <td class="p-3 text-right text-slate-900 font-bold">₹${(it.units * it.rate).toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+                </tr>
+            `).join('');
+
+            setTimeout(() => { window.print(); }, 400);
+        });
+
+        window.onload = function() {
+            updateSystemClockTick(); loadAgencyCacheProfileData();
+            addNewServiceLineItem(); renderHistoryLogTable();
+            autoGenerateNextInvoiceId(); // Kickoff initial index tracking routine
+        };
+    </script>
+</body>
+</html>
